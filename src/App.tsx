@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { connectors } from './data/connectors'
 import { getFunctionsForConnector, getFunctionsForPin, getPinsForFunction } from './lib/lookup'
 import { ConnectorTabs } from './components/ConnectorTabs'
@@ -6,14 +6,46 @@ import { DetailPanel } from './components/DetailPanel'
 import { FunctionPicker } from './components/FunctionPicker'
 import { Legend } from './components/Legend'
 import { PinDiagram } from './components/PinDiagram'
+import { getConnectorText, getUi } from './i18n'
+import type { Language } from './i18n'
 import './index.css'
+
+type Theme = 'light' | 'dark' | 'system'
+
+function getStoredTheme(): Theme {
+  try {
+    const savedTheme = window.localStorage?.getItem('usb-pinout-theme')
+    return savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system'
+      ? savedTheme
+      : 'system'
+  } catch {
+    return 'system'
+  }
+}
 
 function App() {
   const [connectorId, setConnectorId] = useState<(typeof connectors)[number]['id']>('usb-c')
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null)
   const [selectedFunctionId, setSelectedFunctionId] = useState<string | null>(null)
+  const [theme, setTheme] = useState<Theme>(getStoredTheme)
+  const [language, setLanguage] = useState<Language>('zh')
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme === 'system' ? '' : theme
+    try {
+      window.localStorage?.setItem('usb-pinout-theme', theme)
+    } catch {
+      // Storage can be unavailable in privacy-restricted browsers.
+    }
+  }, [theme])
+
+  useEffect(() => {
+    document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en'
+  }, [language])
 
   const connector = connectors.find((candidate) => candidate.id === connectorId) ?? connectors[0]
+  const copy = getUi(language)
+  const localizedConnector = getConnectorText(connector, language)
   const availableFunctions = useMemo(() => getFunctionsForConnector(connector.id), [connector.id])
   const selectedPin = connector.pins.find((pin) => pin.id === selectedPinId) ?? null
   const selectedFunction =
@@ -51,7 +83,7 @@ function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="USB Pinout Explorer 首页">
+        <a className="brand" href="/" aria-label={copy.home}>
           <span className="brand-mark" aria-hidden="true">
             <span />
             <span />
@@ -62,28 +94,57 @@ function App() {
             <small>EXPLORER</small>
           </span>
         </a>
-        <div className="topbar-status">
-          <span className="live-dot" aria-hidden="true" />
-          <span>PHASE 01 · MVP</span>
-          <span className="topbar-separator">/</span>
-          <span>DATASET 0.1</span>
+        <div className="topbar-actions">
+          <div className="theme-control" aria-label={copy.theme}>
+            <span className="control-label" aria-hidden="true">
+              ◐
+            </span>
+            {(Object.keys(copy.themeLabels) as Theme[]).map((option) => (
+              <button
+                className={theme === option ? 'is-active' : ''}
+                key={option}
+                type="button"
+                aria-pressed={theme === option}
+                aria-label={`${copy.theme}: ${copy.themeLabels[option]}`}
+                onClick={() => setTheme(option)}
+              >
+                {copy.themeLabels[option]}
+              </button>
+            ))}
+          </div>
+          <button
+            className="language-button"
+            type="button"
+            aria-label={language === 'zh' ? copy.switchToEnglish : copy.switchToChinese}
+            onClick={() => setLanguage((current) => (current === 'zh' ? 'en' : 'zh'))}
+          >
+            <span className={language === 'zh' ? 'is-active' : ''}>汉</span>
+            <span aria-hidden="true">/</span>
+            <span className={language === 'en' ? 'is-active' : ''}>Eng</span>
+          </button>
+          <div className="topbar-status">
+            <span className="live-dot" aria-hidden="true" />
+            <span>PHASE 01 · MVP</span>
+            <span className="topbar-separator">/</span>
+            <span>DATASET 0.1</span>
+          </div>
         </div>
       </header>
 
       <main className="page-content">
         <section className="hero">
           <div>
-            <span className="eyebrow">INTERACTIVE USB REFERENCE</span>
+            <span className="eyebrow">{copy.reference}</span>
             <h1>
-              看懂每一个触点
+              {copy.heroTitle}
               <br />
-              <em>从引脚开始。</em>
+              <em>{copy.heroAccent}</em>
             </h1>
           </div>
           <p className="hero-copy">
-            一份面向维修、开发与学习的 USB 引脚百科。
+            {copy.heroCopy}
             <br />
-            选一个接口，点开触点，或从功能反查它需要哪些引脚。
+            {copy.heroAction}
           </p>
         </section>
 
@@ -91,14 +152,15 @@ function App() {
           connectors={connectors}
           activeConnectorId={connector.id}
           onChange={handleConnectorChange}
+          language={language}
         />
 
-        <section className="workspace-card" aria-label="引脚查询工作区">
+        <section className="workspace-card" aria-label={copy.workspace}>
           <div className="workspace-head">
             <div>
               <span className="eyebrow">CONNECTOR / {connector.shortName}</span>
-              <h2>{connector.name}</h2>
-              <p>{connector.description}</p>
+              <h2>{localizedConnector.name}</h2>
+              <p>{localizedConnector.description}</p>
             </div>
             <div className="workspace-index">
               <span>INDEX</span>
@@ -112,8 +174,9 @@ function App() {
                 highlightedPinIds={highlightedPinIds}
                 selectedPinId={selectedPinId}
                 onSelectPin={handleSelectPin}
+                language={language}
               />
-              <Legend />
+              <Legend language={language} />
             </div>
             <DetailPanel
               connector={connector}
@@ -121,6 +184,7 @@ function App() {
               selectedFunction={selectedFunction}
               pinFunctions={pinFunctions}
               onSelectFunction={handleSelectFunction}
+              language={language}
               onClear={clearSelection}
             />
           </div>
@@ -131,27 +195,25 @@ function App() {
             functions={availableFunctions}
             selectedFunctionId={selectedFunctionId}
             onSelect={handleSelectFunction}
+            language={language}
           />
           <aside className="accuracy-card">
-            <span className="eyebrow">FIELD NOTE / 001</span>
+            <span className="eyebrow">{copy.fieldNote}</span>
             <h2>
-              先确认角色，
+              {copy.fieldTitle[0]}
               <br />
-              再判断电压。
+              {copy.fieldTitle[1]}
             </h2>
-            <p>
-              USB-C 的 VBUS 默认是 5V。更高电压需要经过 CC 上的 USB PD
-              协商；静态电压读数不能替代协议分析。
-            </p>
+            <p>{copy.fieldCopy}</p>
             <div className="accuracy-rule" />
-            <span className="accuracy-footer">参考工具 · 不能替代规范与安全测量</span>
+            <span className="accuracy-footer">{copy.fieldFooter}</span>
           </aside>
         </section>
       </main>
 
       <footer className="footer">
         <span>USB PINOUT EXPLORER</span>
-        <span>数据用于学习与初步排查，请以官方规范和实测为准。</span>
+        <span>{copy.footer}</span>
       </footer>
     </div>
   )

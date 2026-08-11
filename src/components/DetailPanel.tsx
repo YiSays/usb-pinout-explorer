@@ -1,5 +1,7 @@
 import type { Connector, Pin, UsbFunction } from '../data/types'
 import { pinCategoryMeta } from '../data/categories'
+import type { Language } from '../i18n'
+import { getCategoryLabel, getFunctionText, getPinText, getUi } from '../i18n'
 
 interface DetailPanelProps {
   connector: Connector
@@ -7,18 +9,23 @@ interface DetailPanelProps {
   selectedFunction: UsbFunction | null
   pinFunctions: UsbFunction[]
   onSelectFunction: (functionId: string) => void
+  language: Language
   onClear: () => void
 }
 
 function FunctionLinks({
   functions,
   onSelectFunction,
+  language,
 }: {
   functions: UsbFunction[]
   onSelectFunction: (functionId: string) => void
+  language: Language
 }) {
+  const copy = getUi(language)
+
   if (functions.length === 0) {
-    return <p className="muted-copy">当前数据中还没有记录这个引脚参与的功能。</p>
+    return <p className="muted-copy">{copy.noFunctions}</p>
   }
 
   return (
@@ -30,7 +37,7 @@ function FunctionLinks({
           type="button"
           onClick={() => onSelectFunction(usbFunction.id)}
         >
-          <span>{usbFunction.name}</span>
+          <span>{getFunctionText(usbFunction, language).name}</span>
           <span aria-hidden="true">↗</span>
         </button>
       ))}
@@ -44,9 +51,13 @@ export function DetailPanel({
   selectedFunction,
   pinFunctions,
   onSelectFunction,
+  language,
   onClear,
 }: DetailPanelProps) {
+  const copy = getUi(language)
+
   if (selectedFunction) {
+    const localizedFunction = getFunctionText(selectedFunction, language)
     const pins = connector.pins.filter((pin) =>
       selectedFunction.requiredPins
         .find((required) => required.connectorId === connector.id)
@@ -56,31 +67,31 @@ export function DetailPanel({
     return (
       <section className="detail-panel" aria-labelledby="detail-title">
         <div className="detail-kicker">
-          <span className="eyebrow">FUNCTION DETAIL</span>
+          <span className="eyebrow">{copy.functionDetail}</span>
           <button className="text-button" type="button" onClick={onClear}>
-            清除选择
+            {copy.clear}
           </button>
         </div>
-        <h2 id="detail-title">{selectedFunction.name}</h2>
-        <span className="detail-category">{selectedFunction.category}</span>
-        <p className="detail-description">{selectedFunction.description}</p>
+        <h2 id="detail-title">{localizedFunction.name}</h2>
+        <span className="detail-category">{localizedFunction.category}</span>
+        <p className="detail-description">{localizedFunction.description}</p>
         <div className="detail-divider" />
         <div className="detail-label-row">
-          <span>当前接口涉及引脚</span>
+          <span>{copy.currentPins}</span>
           <strong>{pins.length}</strong>
         </div>
         <div className="pin-chip-list">
           {pins.map((pin) => (
             <span className="pin-chip" key={pin.id}>
               <i style={{ backgroundColor: pinCategoryMeta[pin.category].color }} />
-              {pin.id} · {pin.label}
+              {pin.id} · {getPinText(connector.id, pin, language).label}
             </span>
           ))}
         </div>
-        {selectedFunction.notes && (
+        {localizedFunction.notes && (
           <div className="detail-note">
             <span aria-hidden="true">i</span>
-            <p>{selectedFunction.notes}</p>
+            <p>{localizedFunction.notes}</p>
           </div>
         )}
       </section>
@@ -93,21 +104,24 @@ export function DetailPanel({
         <span className="empty-orbit" aria-hidden="true">
           +
         </span>
-        <span className="eyebrow">PIN DETAIL</span>
-        <h2 id="detail-title">等待选择一个引脚</h2>
-        <p>点击左侧图上的彩色触点，查看编号、信号类别、电气说明，以及它参与的 USB 功能。</p>
+        <span className="eyebrow">{copy.pinDetail}</span>
+        <h2 id="detail-title">{copy.waiting}</h2>
+        <p>{copy.waitingCopy}</p>
       </section>
     )
   }
 
   const category = pinCategoryMeta[selectedPin.category]
+  const localizedPin = getPinText(connector.id, selectedPin, language)
 
   return (
     <section className="detail-panel" aria-labelledby="detail-title">
       <div className="detail-kicker">
-        <span className="eyebrow">PIN DETAIL / {selectedPin.id}</span>
+        <span className="eyebrow">
+          {copy.pinDetail} / {selectedPin.id}
+        </span>
         <button className="text-button" type="button" onClick={onClear}>
-          清除选择
+          {copy.clear}
         </button>
       </div>
       <div className="pin-title-row">
@@ -115,23 +129,29 @@ export function DetailPanel({
           {selectedPin.id}
         </span>
         <div>
-          <h2 id="detail-title">{selectedPin.label}</h2>
-          <span className="detail-category">{category.label}</span>
+          <h2 id="detail-title">{localizedPin.label}</h2>
+          <span className="detail-category">
+            {getCategoryLabel(selectedPin.category, language) ?? category.label}
+          </span>
         </div>
       </div>
-      <p className="detail-description">{selectedPin.description}</p>
-      {selectedPin.voltageRange && (
+      <p className="detail-description">{localizedPin.description}</p>
+      {localizedPin.voltageRange && (
         <div className="voltage-card">
-          <span>参考电气范围</span>
-          <strong>{selectedPin.voltageRange}</strong>
+          <span>{copy.referenceRange}</span>
+          <strong>{localizedPin.voltageRange}</strong>
         </div>
       )}
       <div className="detail-divider" />
       <div className="detail-label-row">
-        <span>参与的功能</span>
+        <span>{copy.involvedFunctions}</span>
         <strong>{pinFunctions.length}</strong>
       </div>
-      <FunctionLinks functions={pinFunctions} onSelectFunction={onSelectFunction} />
+      <FunctionLinks
+        functions={pinFunctions}
+        onSelectFunction={onSelectFunction}
+        language={language}
+      />
     </section>
   )
 }

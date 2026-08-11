@@ -37,4 +37,31 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: /USB PD 协商/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /USB 2\.0 数据/ })).toBeInTheDocument()
   })
+
+  it('切换语言后更新页面文案', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: '切换到 English' }))
+
+    expect(
+      screen.getByRole('heading', { name: 'Make sense of every contact Start with the pins.' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Find pins by function')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'A reversible 24-pin connector carrying power, USB 2.0, high-speed lanes, CC, and SBU signals.',
+      ),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Pin A4, VBUS' }))
+    expect(
+      screen.getByText(
+        'VBUS on the A-side; multiple VBUS contacts are paralleled to support higher current.',
+      ),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'USB PD negotiation Power negotiation' }))
+    expect(screen.getByRole('heading', { name: 'USB PD negotiation' })).toBeInTheDocument()
+  })
 })

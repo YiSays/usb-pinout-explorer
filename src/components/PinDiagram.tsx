@@ -1,11 +1,14 @@
 import type { Connector, Pin } from '../data/types'
 import { pinCategoryMeta } from '../data/categories'
+import type { Language } from '../i18n'
+import { getPinText, getUi } from '../i18n'
 
 interface PinDiagramProps {
   connector: Connector
   highlightedPinIds: Set<string>
   selectedPinId: string | null
   onSelectPin: (pinId: string) => void
+  language?: Language
 }
 
 function getFrame(connectorId: Connector['id']) {
@@ -25,21 +28,30 @@ function PinButton({
   highlighted,
   selected,
   onSelect,
+  language,
+  connectorId,
 }: {
   pin: Pin
   highlighted: boolean
   selected: boolean
   onSelect: () => void
+  language: Language
+  connectorId: Connector['id']
 }) {
   const meta = pinCategoryMeta[pin.category]
   const isBottomRow = pin.position.y > 240
+  const localizedPin = getPinText(connectorId, pin, language)
 
   return (
     <g
       className={`pin-marker ${highlighted ? 'is-highlighted' : ''} ${selected ? 'is-selected' : ''}`}
       role="button"
       tabIndex={0}
-      aria-label={`引脚 ${pin.id}，${pin.label}`}
+      aria-label={
+        language === 'zh'
+          ? `引脚 ${pin.id}，${localizedPin.label}`
+          : `Pin ${pin.id}, ${localizedPin.label}`
+      }
       aria-pressed={selected || highlighted}
       onClick={onSelect}
       onKeyDown={(event) => {
@@ -50,7 +62,7 @@ function PinButton({
       }}
     >
       <title>
-        {pin.id} · {pin.label}
+        {pin.id} · {localizedPin.label}
       </title>
       <circle className="pin-halo" cx={pin.position.x} cy={pin.position.y} r="27" />
       <circle
@@ -80,18 +92,22 @@ export function PinDiagram({
   highlightedPinIds,
   selectedPinId,
   onSelectPin,
+  language = 'zh',
 }: PinDiagramProps) {
   const frame = getFrame(connector.id)
   const isUsbC = connector.id === 'usb-c'
+  const copy = getUi(language)
 
   return (
     <div className={`pin-diagram diagram-${connector.id}`}>
       <div className="diagram-caption">
-        <span className="eyebrow">PIN MAP / {connector.pinCount} CONTACTS</span>
-        <span className="diagram-hint">点击圆点查看详情</span>
+        <span className="eyebrow">
+          {copy.pinMap} / {connector.pinCount} {copy.contacts}
+        </span>
+        <span className="diagram-hint">{copy.diagramHint}</span>
       </div>
       <svg
-        aria-label={`${connector.name} 引脚图`}
+        aria-label={`${connector.name} ${language === 'zh' ? '引脚图' : 'pin diagram'}`}
         className="diagram-svg"
         role="img"
         viewBox={`0 0 ${frame.width} ${frame.height}`}
@@ -130,10 +146,10 @@ export function PinDiagram({
           <>
             <path className="connector-inner" d="M 120 135 H 670 M 120 345 H 670" />
             <text className="row-label" x="90" y="140" textAnchor="end">
-              A 面
+              {copy.surfaceA}
             </text>
             <text className="row-label" x="90" y="350" textAnchor="end">
-              B 面
+              {copy.surfaceB}
             </text>
           </>
         ) : (
@@ -143,7 +159,7 @@ export function PinDiagram({
               d={`M ${frame.bodyX + 24} 145 H ${frame.bodyX + frame.bodyWidth - 24}`}
             />
             <text className="row-label" x={frame.bodyX - 16} y="150" textAnchor="end">
-              触点
+              {copy.contactsLabel}
             </text>
           </>
         )}
@@ -154,12 +170,14 @@ export function PinDiagram({
             highlighted={highlightedPinIds.has(pin.id)}
             selected={pin.id === selectedPinId}
             onSelect={() => onSelectPin(pin.id)}
+            language={language}
+            connectorId={connector.id}
           />
         ))}
       </svg>
       <div className="diagram-footnote">
         <span className="status-pip" aria-hidden="true" />
-        <span>图示按 USB-IF 触点编号展示；实际测量请确认接口朝向。</span>
+        <span>{copy.diagramFootnote}</span>
       </div>
     </div>
   )

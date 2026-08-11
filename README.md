@@ -1,5 +1,7 @@
 # USB 引脚交互工具
 
+当前版本：`0.1.1`
+
 面向电子维修、硬件开发和学习者的 USB 引脚交互式查询工具。它把连接器引脚图、功能说明和基础诊断提示放在同一个界面中，支持两个方向的查询：
 
 - **引脚 → 功能**：点击一个引脚，查看名称、类别、电气说明和相关功能。
@@ -7,7 +9,7 @@
 
 ## 当前状态
 
-阶段一 MVP 已完成并可以本地运行。当前版本包含 USB-A 2.0、USB-A 3.x 和 USB Type-C 的数据、双向查询、交互式 SVG 引脚图、无障碍键盘操作、数据完整性测试和核心交互测试。
+阶段一 MVP 已完成并可以本地运行。当前版本包含 USB-A 2.0、USB-A 3.x 和 USB Type-C 的数据、双向查询、交互式 SVG 引脚图、无障碍键盘操作、中英文界面、浅色 / 深色 / 跟随系统主题和核心交互测试。
 
 ## 快速开始
 
@@ -30,6 +32,19 @@ npm run format:check    # Prettier 格式检查
 npm run build           # 类型检查并构建 dist/
 npm run preview         # 预览生产构建
 ```
+
+## 免费发布到 GitHub Pages
+
+可以。本项目是纯静态 Vite + React 应用，公开 GitHub 仓库可以免费使用 GitHub Pages。仓库已包含 GitHub Actions 发布工作流：推送到 `main` 分支后会自动构建并发布。
+
+首次启用时：
+
+1. 将仓库推送到 GitHub；
+2. 打开仓库的 **Settings → Pages**；
+3. 在 **Build and deployment** 中选择 **GitHub Actions**；
+4. 等待工作流完成，访问 `https://<用户名>.github.io/<仓库名>/`。
+
+工作流会自动为 Vite 设置项目路径，因此不需要手动修改 `base`。GitHub Pages 适合这个项目的前端展示，但仓库和构建产物会公开；不要提交密钥、私有数据或服务端代码。
 
 ## 已实现功能
 
@@ -74,6 +89,7 @@ src/
 │   ├── lookup.ts         # 双向查询纯函数
 │   └── lookup.test.ts
 ├── components/           # 连接器标签、SVG 引脚图、详情和功能选择器
+├── i18n.ts               # 中英文界面和 USB 技术文案
 ├── App.tsx
 ├── App.test.tsx
 ├── index.css
@@ -86,7 +102,7 @@ src/
 
 当前实现已验证：
 
-- 17 个测试全部通过，覆盖数据完整性、双向查询、SVG 引脚点击 / 键盘交互和核心页面流程；
+- 18 个测试全部通过，覆盖数据完整性、双向查询、SVG 引脚点击 / 键盘交互、语言切换和核心页面流程；
 - 覆盖率为 97.29% statements、92.70% branches；`data/connectors`、`data/functions` 和 `lib` 的核心逻辑接近完整覆盖；
 - ESLint 通过；
 - TypeScript 项目引用检查通过；
@@ -111,4 +127,4 @@ USB 引脚和电气协议信息可能直接影响维修判断。数据录入和�
 - **阶段三：检测与排障**：检测仪状态对照、故障速查和“仅供参考方向”提示；
 - **阶段四：扩展工具**：Micro-USB、Mini-USB、Type-B、PD 计算器、正反插模拟器、打印速查卡和自测题。
 
-具体工程任务和验收标准见 [`IMPLEMENTATION.md`](./IMPLEMENTATION.md)。
+工程实现规划文件 `IMPLEMENTATION.md` 仅保留在本地，不纳入版本控制。
